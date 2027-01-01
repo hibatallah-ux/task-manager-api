@@ -14,15 +14,12 @@ app.use(express.json());
 app.get('/', (req, res) => {
   res.status(200).json({ message: 'Task Manager API is running!' });
 });
-
-// ==================== مسارات المستخدمين (Auth) ====================
-
-// تسجيل مستخدم جديد
+تسجيل مستخدم جديد
 app.post('/auth/register', async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    // Validation
+
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'الاسم والإيميل وكلمة المرور مطلوبين' });
     }
@@ -37,8 +34,6 @@ app.post('/auth/register', async (req, res) => {
     if (exists) {
       return res.status(409).json({ error: 'هذا الإيميل مسجل مسبقاً' });
     }
-
-    // تشفير كلمة المرور (Hashing)
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const newUser = {
@@ -61,7 +56,6 @@ app.post('/auth/register', async (req, res) => {
   }
 });
 
-// تسجيل الدخول
 app.post('/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -82,8 +76,6 @@ app.post('/auth/login', async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({ error: 'بيانات الدخول غير صحيحة' });
     }
-
-    // توليد JWT Token صالح لمدة ساعة
     const token = jwt.sign(
       { id: user.id, name: user.name, email: user.email },
       JWT_SECRET,
@@ -100,16 +92,11 @@ app.post('/auth/login', async (req, res) => {
   }
 });
 
-// ==================== مسارات المهام (محمية بالـ JWT) ====================
-
-// 1. عرض جميع مهام المستخدم الحالي فقط
 app.get('/tasks', authMiddleware, (req, res) => {
   const tasks = readData('tasks.json');
   const userTasks = tasks.filter((t) => t.userId === req.user.id);
   res.status(200).json(userTasks);
 });
-
-// 2. عرض مهمة محددة (خاصة بالمستخدم الحالي)
 app.get('/tasks/:id', authMiddleware, (req, res) => {
   const tasks = readData('tasks.json');
   const id = Number(req.params.id);
@@ -122,7 +109,6 @@ app.get('/tasks/:id', authMiddleware, (req, res) => {
   res.status(200).json(task);
 });
 
-// 3. إضافة مهمة جديدة مرتبطة بالمستخدم الحالي
 app.post('/tasks', authMiddleware, (req, res) => {
   const { title, description } = req.body;
 
@@ -146,7 +132,6 @@ app.post('/tasks', authMiddleware, (req, res) => {
   res.status(201).json(newTask);
 });
 
-// 4. تعديل كامل لمهمة (PUT)
 app.put('/tasks/:id', authMiddleware, (req, res) => {
   const { title, description, completed } = req.body;
 
@@ -173,7 +158,7 @@ app.put('/tasks/:id', authMiddleware, (req, res) => {
   res.status(200).json(tasks[index]);
 });
 
-// 5. تعديل جزئي لمهمة (PATCH)
+
 app.patch('/tasks/:id', authMiddleware, (req, res) => {
   const { title, description, completed } = req.body;
   const tasks = readData('tasks.json');
@@ -201,7 +186,6 @@ app.patch('/tasks/:id', authMiddleware, (req, res) => {
   res.status(200).json(tasks[index]);
 });
 
-// 6. حذف مهمة
 app.delete('/tasks/:id', authMiddleware, (req, res) => {
   const tasks = readData('tasks.json');
   const id = Number(req.params.id);
@@ -217,7 +201,6 @@ app.delete('/tasks/:id', authMiddleware, (req, res) => {
   res.status(200).json({ message: 'تم حذف المهمة بنجاح', task: deleted });
 });
 
-// التعامل مع أي مسار غير موجود (404)
 app.use((req, res) => {
   res.status(404).json({ error: 'المسار غير موجود' });
 });
